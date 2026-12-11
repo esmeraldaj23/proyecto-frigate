@@ -1,0 +1,3 @@
+shell_command:
+  ntfy_frigate: >-
+    sh -c "tr -d '\r' < /config/scripts_shell/ntfy_frigate.sh | sh -s {{ event_id }} {{ camara }}"

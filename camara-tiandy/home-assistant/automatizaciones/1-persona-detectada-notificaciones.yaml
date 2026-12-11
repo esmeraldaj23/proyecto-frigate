@@ -1,0 +1,40 @@
+alias: Frigate - Persona detectada - Notificaciones
+description: >-
+  Cuando Frigate detecta una persona nueva, envia la foto a Ntfy
+  y a la app de Home Assistant. Un aviso por cada persona.
+mode: parallel
+max: 10
+triggers:
+  - trigger: mqtt
+    topic: frigate/events
+    payload: "new"
+    value_template: "{{ value_json.type }}"
+conditions:
+  - condition: template
+    value_template: >
+      {{ trigger.payload_json.type == 'new'
+         and trigger.payload_json.after.label == 'person'
+         and not trigger.payload_json.after.false_positive }}
+actions:
+  - variables:
+      event_id: "{{ trigger.payload_json.after.id }}"
+      camara: "{{ trigger.payload_json.after.camera }}"
+  - parallel:
+      - action: shell_command.ntfy_frigate
+        data:
+          event_id: "{{ event_id }}"
+          camara: "{{ camara }}"
+      - sequence:
+          - delay: "00:00:03"
+          - action: notify.mobile_app_ali_nx3
+            data:
+              title: "🚨 Frigate - Persona detectada"
+              message: "Se detectó una persona en la cámara {{ camara }}"
+              data:
+                image: "/api/frigate/notifications/{{ event_id }}/snapshot.jpg"
+                clickAction: "/camara-frigate"
+                tag: "frigate-{{ event_id }}"
+                actions:
+                  - action: URI
+                    title: "Ver cámara"
+                    uri: "/camara-frigate"

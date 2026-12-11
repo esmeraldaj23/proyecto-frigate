@@ -1,0 +1,28 @@
+alias: Internet restablecido - Resumen de detecciones
+description: Al volver el internet, avisa cuántas personas se detectaron durante el corte.
+mode: single
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.8_8_8_8
+    from: "off"
+    to: "on"
+    for: "00:01:00"
+conditions:
+  - condition: numeric_state
+    entity_id: counter.detecciones_sin_internet
+    above: 0
+actions:
+  - variables:
+      total: "{{ states('counter.detecciones_sin_internet') | int }}"
+      inicio: "{{ as_local(trigger.from_state.last_changed).strftime('%H:%M') }}"
+  - action: notify.mobile_app_ali_nx3
+    data:
+      title: "🌐 Internet restablecido"
+      message: >-
+        Durante el corte (desde las {{ inicio }}) se detectaron
+        {{ total }} persona(s). Revisa las grabaciones.
+      data:
+        clickAction: "/camara-frigate"
+  - action: counter.reset
+    target:
+      entity_id: counter.detecciones_sin_internet
